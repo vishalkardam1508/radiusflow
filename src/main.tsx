@@ -10,6 +10,8 @@ import {
   LocateFixed, Mail, MapPin, Menu, Navigation, Phone, PlayCircle, Route, Search,
   ShieldCheck, Sparkles, Upload, XCircle, Info, Clock3, RefreshCw, MapPinned
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+type IconItem = [string, string, LucideIcon];
 
 type Coordinates = { lat: number; lng: number };
 type CurrentPosition = Coordinates & { accuracy: number };
@@ -59,7 +61,7 @@ function useHashRoute() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  return [route, (next) => { window.location.hash = next; }];
+  return [route, (next: string) => { window.location.hash = next; }] as const;
 }
 
 function MoveMap({ center, zoom }) {
@@ -135,14 +137,14 @@ function VerificationMap({ order, current, routeLine }) {
 
 function useOrders() {
   const [orders, setOrders] = useState<VerificationOrder[]>(() => loadOrders());
-  const update = (updater) => {
+  const update = (updater: VerificationOrder[] | ((prev: VerificationOrder[]) => VerificationOrder[])) => {
     setOrders(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       saveOrders(next);
       return next;
     });
   };
-  return [orders, update];
+  return [orders, update] as const;
 }
 
 async function searchPlaces(query: string): Promise<SearchResult[]> {
@@ -288,7 +290,7 @@ function ProductPreview() {
     : elapsed < 25000 ? .44 + .56 * (elapsed-15000)/10000
     : 1;
   const rider = pointOnRoute(travelFraction);
-  const traveled = [...SAMPLE_ROUTE.slice(0, rider.index + 1).map(p=>[p.lat,p.lng]), [rider.lat,rider.lng]];
+  const traveled: [number, number][] = [...SAMPLE_ROUTE.slice(0, rider.index + 1).map((p): [number, number] => [p.lat,p.lng]), [rider.lat,rider.lng]];
   const inside = distance(rider, SAMPLE_DESTINATION) <= 75;
   const finished = elapsed >= 36000;
   const phase = elapsed < 2400 ? 'assigned' : elapsed < 8000 ? 'driving' : elapsed < 10500 ? 'attempt'
@@ -346,7 +348,7 @@ function Hero() {
 
 function SectionHeading({eyebrow,title,description}) { return <div className="section-heading"><span className="section-kicker">{eyebrow}</span><h2>{title}</h2><p>{description}</p></div>; }
 function FeatureGrid() {
-  const items = [
+  const items: IconItem[] = [
     ['Location boundaries', 'Set a destination and choose a verification radius from 10 to 200 metres.', MapPinned],
     ['On-site verification', 'Compare the browser-reported location with the saved destination.', LocateFixed],
     ['Route guidance', 'When outside the zone, show a route toward the assigned location.', Route],
@@ -386,7 +388,7 @@ function AboutPage() {
 }
 
 function HowItWorksPage() {
-  const steps = [
+  const steps: IconItem[] = [
     ['Create order or location', 'Set the delivery point or service point, choose the allowed radius, and save it locally in the browser.', MapPinned],
     ['Check my location', 'Ask browser permission for the current position and compare it with the saved location.', LocateFixed],
     ['See inside or outside', 'If the user is outside the radius, show a red boundary and optional route guidance. If inside, show green and continue.', Route],
@@ -436,7 +438,7 @@ function ContactPage() {
 }
 
 function LandingPage() {
-  const useCases = [
+  const useCases: IconItem[] = [
     ['Delivery & fulfillment','Check presence at a delivery point before proof is recorded.',Navigation],
     ['Field service','Guide on-site personnel through a location-based completion flow.',MapPin],
     ['Inspections & visits','Explore how field-visit evidence can be gated by an allowed zone.',ShieldCheck],
