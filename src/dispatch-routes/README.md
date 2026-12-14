@@ -1,0 +1,2 @@
+# Road geometry fixtures
+These four closed Pune road circuits were retrieved from the OSRM public routing service on 2026-12-10, using OpenStreetMap road data. Coordinates are stored in Leaflet [latitude, longitude] order. Each circuit starts and ends at the same snapped coordinate. These are fixed synthetic demonstration itineraries, not actual courier journeys. Map attribution is shown in the interactive map. OpenStreetMap data: https://www.openstreetmap.org/copyright. OSRM: https://project-osrm.org/

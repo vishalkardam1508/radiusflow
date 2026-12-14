@@ -5,13 +5,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './vendor/bootstrap-grid.css';
 import './styles.css';
+import LiveDispatch from './LiveDispatch';
 import {
   ArrowLeft, ArrowRight, Camera, CheckCircle2, Coffee, Copy, Github, Image as ImageIcon,
   LocateFixed, Mail, MapPin, Menu, Navigation, Phone, PlayCircle, Route, Search,
   ShieldCheck, Sparkles, Upload, XCircle, Info, Clock3, RefreshCw, MapPinned
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-type IconItem = [string, string, LucideIcon];
 
 type Coordinates = { lat: number; lng: number };
 type CurrentPosition = Coordinates & { accuracy: number };
@@ -54,14 +53,14 @@ function saveOrders(items: VerificationOrder[]): void { localStorage.setItem(STO
 function loadOrders(): VerificationOrder[] { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch { return []; } }
 function utcNow(): string { return new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; }
 
-function useHashRoute() {
+function useHashRoute(): [string, (next: string) => void] {
   const [route, setRoute] = useState(window.location.hash || '#/');
   useEffect(() => {
     const onHash = () => setRoute(window.location.hash || '#/');
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  return [route, (next: string) => { window.location.hash = next; }] as const;
+  return [route, (next) => { window.location.hash = next; }];
 }
 
 function MoveMap({ center, zoom }) {
@@ -135,16 +134,16 @@ function VerificationMap({ order, current, routeLine }) {
   );
 }
 
-function useOrders() {
+function useOrders(): [VerificationOrder[], (updater: VerificationOrder[] | ((prev: VerificationOrder[]) => VerificationOrder[])) => void] {
   const [orders, setOrders] = useState<VerificationOrder[]>(() => loadOrders());
-  const update = (updater: VerificationOrder[] | ((prev: VerificationOrder[]) => VerificationOrder[])) => {
+  const update = (updater) => {
     setOrders(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       saveOrders(next);
       return next;
     });
   };
-  return [orders, update] as const;
+  return [orders, update];
 }
 
 async function searchPlaces(query: string): Promise<SearchResult[]> {
@@ -191,7 +190,7 @@ function Header() {
     <button className="menu-btn" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? <XCircle size={21}/> : <Menu size={21}/>}</button>
     <nav className={open ? 'top-nav open' : 'top-nav'} aria-label="Main navigation">
       <a href="#/" onClick={() => setOpen(false)}>Overview</a><a href="#/how-it-works" onClick={() => setOpen(false)}>How it works</a><a href="#/about" onClick={() => setOpen(false)}>About</a><a href="#/contact" onClick={() => setOpen(false)}>Contact</a>
-      <a className="nav-cta" href="#/app" onClick={() => setOpen(false)}>Launch demo <ArrowRight size={15}/></a>
+      <a href="#/dispatch" onClick={() => setOpen(false)}>Live Dispatch</a><a className="nav-cta" href="#/app" onClick={() => setOpen(false)}>Launch demo <ArrowRight size={15}/></a>
     </nav>
   </header></div>;
 }
@@ -290,7 +289,7 @@ function ProductPreview() {
     : elapsed < 25000 ? .44 + .56 * (elapsed-15000)/10000
     : 1;
   const rider = pointOnRoute(travelFraction);
-  const traveled: [number, number][] = [...SAMPLE_ROUTE.slice(0, rider.index + 1).map((p): [number, number] => [p.lat,p.lng]), [rider.lat,rider.lng]];
+  const traveled: [number, number][] = [...SAMPLE_ROUTE.slice(0, rider.index + 1).map(p=>[p.lat,p.lng] as [number,number]), [rider.lat,rider.lng]];
   const inside = distance(rider, SAMPLE_DESTINATION) <= 75;
   const finished = elapsed >= 36000;
   const phase = elapsed < 2400 ? 'assigned' : elapsed < 8000 ? 'driving' : elapsed < 10500 ? 'attempt'
@@ -348,7 +347,7 @@ function Hero() {
 
 function SectionHeading({eyebrow,title,description}) { return <div className="section-heading"><span className="section-kicker">{eyebrow}</span><h2>{title}</h2><p>{description}</p></div>; }
 function FeatureGrid() {
-  const items: IconItem[] = [
+  const items: [string, string, typeof MapPinned][] = [
     ['Location boundaries', 'Set a destination and choose a verification radius from 10 to 200 metres.', MapPinned],
     ['On-site verification', 'Compare the browser-reported location with the saved destination.', LocateFixed],
     ['Route guidance', 'When outside the zone, show a route toward the assigned location.', Route],
@@ -388,7 +387,7 @@ function AboutPage() {
 }
 
 function HowItWorksPage() {
-  const steps: IconItem[] = [
+  const steps: [string, string, typeof MapPinned][] = [
     ['Create order or location', 'Set the delivery point or service point, choose the allowed radius, and save it locally in the browser.', MapPinned],
     ['Check my location', 'Ask browser permission for the current position and compare it with the saved location.', LocateFixed],
     ['See inside or outside', 'If the user is outside the radius, show a red boundary and optional route guidance. If inside, show green and continue.', Route],
@@ -438,7 +437,7 @@ function ContactPage() {
 }
 
 function LandingPage() {
-  const useCases: IconItem[] = [
+  const useCases: [string, string, typeof MapPinned][] = [
     ['Delivery & fulfillment','Check presence at a delivery point before proof is recorded.',Navigation],
     ['Field service','Guide on-site personnel through a location-based completion flow.',MapPin],
     ['Inspections & visits','Explore how field-visit evidence can be gated by an allowed zone.',ShieldCheck],
@@ -707,6 +706,7 @@ function Router() {
   if (path.startsWith('/about')) page = <AboutPage />;
   else if (path.startsWith('/how-it-works')) page = <HowItWorksPage />;
   else if (path.startsWith('/contact')) page = <ContactPage />;
+  else if (path.startsWith('/dispatch')) page = <LiveDispatch />;
   else if (path.startsWith('/app')) page = <AppDemo />;
   return <div className="site-shell"><Header />{page}<Footer /></div>;
 }
